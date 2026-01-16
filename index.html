@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4a6fa5">
+    <title>Менеджер паролей</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>">
+    <style>
+        /* Встроенные иконки для file:// протокола */
+        .data-icon {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            background: currentColor;
+            -webkit-mask-image: var(--icon);
+            mask-image: var(--icon);
+            -webkit-mask-size: cover;
+            mask-size: cover;
+        }
+    </style>
+</head>
+<body>
+    <div id="protocolWarning" class="protocol-warning" style="display: none;">
+        <div class="warning-content">
+            <h3>⚠️ Приложение запущено в режиме файла</h3>
+            <p>Для установки как приложения требуется локальный сервер, но основные функции работают!</p>
+            <button id="closeWarning" class="btn">Понятно</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <header class="app-header">
+            <h1><span class="lock-icon">🔒</span> Менеджер паролей</h1>
+            <div class="header-controls">
+                <button id="installBtn" class="btn install-btn" style="display: none;">Установить приложение</button>
+                <button id="installManualBtn" class="btn install-manual-btn">Инструкция по установке</button>
+                <button id="toggleView" class="btn view-toggle">Показать пароли</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Форма добавления нового пароля -->
+            <section class="card password-form-section">
+                <h2>Добавить новый пароль</h2>
+                <form id="passwordForm" class="password-form">
+                    <div class="form-group">
+                        <label for="siteName">Название сайта/сервиса</label>
+                        <input type="text" id="siteName" required placeholder="Например: Google">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="siteUrl">URL сайта</label>
+                        <input type="url" id="siteUrl" placeholder="https://example.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="username">Логин/Email</label>
+                        <input type="text" id="username" required placeholder="Ваш логин или email">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Пароль</label>
+                        <div class="password-input-group">
+                            <input type="password" id="password" required placeholder="Введите пароль">
+                            <button type="button" id="togglePassword" class="toggle-password">👁</button>
+                            <button type="button" id="generatePassword" class="generate-password">🎲</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Настройки генерации пароля -->
+                    <div class="password-generator card" id="passwordGenerator" style="display: none;">
+                        <h3>Генератор паролей</h3>
+                        <div class="generator-controls">
+                            <div class="control-group">
+                                <label for="passwordLength">Длина пароля: <span id="lengthValue">12</span></label>
+                                <input type="range" id="passwordLength" min="8" max="24" value="12">
+                            </div>
+                            
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" id="useUppercase" checked>
+                                    Заглавные буквы (A-Z)
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="useLowercase" checked>
+                                    Строчные буквы (a-z)
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="useNumbers" checked>
+                                    Цифры (0-9)
+                                </label>
+                                <label>
+                                    <input type="checkbox" id="useSymbols" checked>
+                                    Символы (!@#$%^&*)
+                                </label>
+                            </div>
+                            
+                            <div class="generated-password">
+                                <input type="text" id="generatedPassword" readonly>
+                                <button type="button" id="copyGenerated" class="btn copy-btn">Копировать</button>
+                            </div>
+                            
+                            <button type="button" id="generateNew" class="btn generate-btn">Сгенерировать новый</button>
+                            <button type="button" id="useGenerated" class="btn use-btn">Использовать этот пароль</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn save-btn">Сохранить пароль</button>
+                        <button type="button" id="toggleGenerator" class="btn generator-btn">Генератор паролей</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Список сохраненных паролей -->
+            <section class="card passwords-list-section">
+                <div class="section-header">
+                    <h2>Сохраненные пароли</h2>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Поиск по названию или логину...">
+                    </div>
+                </div>
+                
+                <div class="passwords-list" id="passwordsList">
+                    <!-- Пароли будут загружаться сюда -->
+                    <div class="empty-state" id="emptyState">
+                        <p>Нет сохраненных паролей. Добавьте первый пароль с помощью формы выше.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>Данные хранятся локально в вашем браузере. Никакие пароли не отправляются на сервер.</p>
+            <p class="hint">Для установки как приложения используйте инструкцию выше или локальный сервер.</p>
+            <div class="footer-actions">
+                <button id="exportData" class="btn export-btn">Экспорт данных</button>
+                <button id="importData" class="btn import-btn">Импорт данных</button>
+                <button id="clearData" class="btn clear-btn">Очистить все</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Модальное окно для просмотра пароля -->
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h3>Детали пароля</h3>
+            <div class="modal-details">
+                <p><strong>Сайт:</strong> <span id="modalSiteName"></span></p>
+                <p><strong>URL:</strong> <span id="modalUrl"></span></p>
+                <p><strong>Логин:</strong> <span id="modalUsername"></span></p>
+                <p><strong>Пароль:</strong> <span id="modalPassword"></span></p>
+                <div class="modal-actions">
+                    <button id="copyPassword" class="btn copy-btn">Копировать пароль</button>
+                    <button id="copyUsername" class="btn copy-btn">Копировать логин</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для установки приложения -->
+    <div class="modal" id="installModal">
+        <div class="modal-content">
+            <span class="close-install-modal">&times;</span>
+            <h3>Установка приложения</h3>
+            <div class="install-instructions">
+                <div class="instruction-section">
+                    <h4>📱 На Android (Chrome)</h4>
+                    <ol>
+                        <li>Откройте меню браузера (три точки ⋮)</li>
+                        <li>Выберите "Добавить на главный экран" или "Установить приложение"</li>
+                        <li>Подтвердите установку</li>
+                    </ol>
+                </div>
+                
+                <div class="instruction-section">
+                    <h4>🍎 На iOS (Safari)</h4>
+                    <ol>
+                        <li>Нажмите кнопку "Поделиться" (⎗)</li>
+                        <li>Пролистайте вниз и выберите "На экран «Домой»"</li>
+                        <li>Нажмите "Добавить" в правом верхнем углу</li>
+                    </ol>
+                </div>
+                
+                <div class="instruction-section">
+                    <h4>💻 На компьютере (Chrome/Edge)</h4>
+                    <ol>
+                        <li>В адресной строке нажмите на значок установки 📥</li>
+                        <li>Или откройте меню → "Установить [Название приложения]"</li>
+                        <li>Подтвердите установку</li>
+                    </ol>
+                </div>
+                
+                <div class="tip">
+                    <p><strong>Совет:</strong> Для полной PWA функциональности (офлайн-режим) запустите через локальный сервер:</p>
+                    <div class="code-block">
+                        <code>python -m http.server 8000</code>
+                        <button class="copy-code">Копировать</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
